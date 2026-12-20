@@ -54,6 +54,34 @@ test('timer survives a reload and fills in the form', async ({ page }) => {
   expect(t).toBeGreaterThan(d)
 })
 
+test('machine lag shifts the clock, first drip and logged time', async ({ page }) => {
+  await page.clock.install()
+  await addBean(page)
+  await page.goto('/#/more')
+  const lag = page.getByRole('group', { name: 'Machine lag' })
+  for (const n of ['0.5', '1', '1.5', '2', '2.5', '3']) {
+    await page.getByRole('button', { name: 'Increase Machine lag' }).click()
+    await expect(lag.locator('output')).toHaveText(`${n}s`)
+  }
+  await page.goto('/#/brew')
+  await expect(page.getByText('Counting begins 3 s later.')).toBeVisible()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(page.getByText('Waiting for the machine’s count')).toBeVisible()
+  await expect(page.getByRole('timer')).toHaveText('0.0s')
+  await expect(page.getByRole('button', { name: 'First drip' })).toBeDisabled()
+  await page.clock.fastForward(12_000)
+  await page.getByRole('button', { name: 'First drip' }).click()
+  await page.clock.fastForward(21_000)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  // Pressed 12 s and 33 s after the touch, plus however long the clicks took.
+  const t = Number(await page.getByLabel('Total time').inputValue())
+  const d = Number(await page.getByLabel('First drip').inputValue())
+  expect(d).toBeGreaterThanOrEqual(9)
+  expect(d).toBeLessThan(11)
+  expect(t - d).toBeGreaterThanOrEqual(21)
+  expect(t).toBeLessThan(32)
+})
+
 test('validates, edits and deletes a shot', async ({ page }) => {
   await addBean(page)
   await page.getByRole('button', { name: 'Log without the timer' }).click()

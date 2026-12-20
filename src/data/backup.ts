@@ -43,7 +43,7 @@ const SHAPES: Record<(typeof TABLES)[number], Check> = {
   }),
   milk: obj({ id, name: str, tempC: num, froth: num, notes: str }),
   maintenance: obj({ id, name: str, intervalDays: num, lastDone: opt(date), note: str }),
-  prefs: obj({ id: oneOf('prefs'), unit: oneOf('F', 'C'), activeBeanId: opt(str), burrEpoch: num }),
+  prefs: obj({ id: oneOf('prefs'), unit: oneOf('F', 'C'), activeBeanId: opt(str), burrEpoch: num, lagSeconds: opt(num) }),
 }
 
 export function parseBackup(text: string): Backup {

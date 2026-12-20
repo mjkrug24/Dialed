@@ -40,6 +40,18 @@ it('rejects bad files', async () => {
   expect(() => parseBackup(JSON.stringify({ ...b, beans: undefined }))).toThrow(/damaged \(beans\)/)
 })
 
+it('accepts backups from before the lag setting, and keeps it when present', async () => {
+  const { d } = await filled('lag')
+  const before = await exportBackup(d)
+  expect(before.prefs[0]).not.toHaveProperty('lagSeconds')
+  expect(() => parseBackup(JSON.stringify(before))).not.toThrow()
+  await setPrefs({ lagSeconds: 2.5 }, d)
+  const other = new DialedDB('lag2')
+  await restoreBackup(parseBackup(JSON.stringify(await exportBackup(d))), other)
+  expect((await getPrefs(other)).lagSeconds).toBe(2.5)
+  expect(() => parseBackup(JSON.stringify({ ...before, prefs: [{ ...before.prefs[0], lagSeconds: 'x' }] }))).toThrow(/damaged \(prefs\)/)
+})
+
 it('keeps existing data when a restore fails midway', async () => {
   const { d } = await filled('e')
   const b = await exportBackup(d)

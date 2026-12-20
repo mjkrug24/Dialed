@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { exportBackup, parseBackup, restoreBackup, type Backup } from '../../data/backup'
 import { setPrefs } from '../../data/db'
-import { localDate } from '../../domain/machine'
+import { LIMITS, localDate } from '../../domain/machine'
 import { useOverdue } from '../maintenance/Maintenance'
 import { usePrefs } from '../../ui/hooks'
-import { Choice, Page } from '../../ui/kit'
+import { Choice, Page, Stepper } from '../../ui/kit'
 
 export function More() {
   const prefs = usePrefs()
@@ -18,6 +18,12 @@ export function More() {
         <li><a href="#/more/maintenance"><span><strong>Maintenance</strong><small>Filter, cleaning and descaling</small></span>{overdue > 0 && <span className="tag due">{overdue} due</span>}</a></li>
       </ul>
       <Choice label="Temperature unit" value={prefs.unit} onChange={(unit) => void setPrefs({ unit })} options={[{ value: 'F', label: '°F' }, { value: 'C', label: '°C' }]} />
+      <section className="panel">
+        <h2>Timer</h2>
+        <Stepper label="Machine lag" unit="s" step={0.5} {...LIMITS.lagSeconds} value={prefs.lagSeconds ?? 0} onChange={(lagSeconds) => void setPrefs({ lagSeconds })} />
+        <p className="sub">Use this if the machine’s counter runs behind the app’s. Set it to 0, start both together, and note the app’s time when the machine shows 10 s. The lag is that time minus 10.</p>
+        <p className="sub">Changing it affects new shots only.</p>
+      </section>
       <BackupPanel />
     </Page>
   )

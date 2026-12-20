@@ -162,7 +162,7 @@ function Form({ bean, burrEpoch }: { bean?: Bean; burrEpoch: number }) {
             <NumField label="Earliest finish" unit="s" value={t.timeMin} onChange={(x) => setT({ ...t, timeMin: x })} error={show(targetErr.timeMin)} />
             <NumField label="Latest finish" unit="s" value={t.timeMax} onChange={(x) => setT({ ...t, timeMax: x })} error={show(targetErr.timeMax)} />
           </div>
-          <p className="sub">Time counts from touching Brew, so it includes pre-infusion.</p>
+          <p className="sub">Time follows the machine’s count and includes pre-infusion.</p>
         </details>
         <button className="btn primary">{bean ? 'Save changes' : 'Add and start brewing'}</button>
       </form>

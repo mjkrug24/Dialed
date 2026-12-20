@@ -91,4 +91,6 @@ export interface Prefs {
   unit: 'F' | 'C'
   activeBeanId?: string
   burrEpoch: number
+  /** Seconds between touching Brew and the machine's own count starting. Missing in older data. */
+  lagSeconds?: number
 }

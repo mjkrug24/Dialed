@@ -17,6 +17,7 @@ export const LIMITS = {
   tempOffset: { min: -2, max: 2 },
   froth: { min: 1, max: 8 },
   milkC: { min: 40, max: 76 },
+  lagSeconds: { min: 0, max: 10 },
 }
 
 /** Grind 14 is Breville's suggested start. The rest is common espresso practice. */

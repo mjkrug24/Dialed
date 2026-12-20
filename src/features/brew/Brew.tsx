@@ -32,8 +32,12 @@ function Station({ bean, beans, prefs }: { bean: Bean; beans: Bean[]; prefs: Pre
   const [manual, setManual] = useState(false)
   const now = useNow(running)
   useWakeLock(running)
-  const secs = startedAt ? Math.max(0, ((stoppedAt ?? now) - startedAt) / 1000) : 0
-  const drip = startedAt && dripAt ? (dripAt - startedAt) / 1000 : undefined
+  // Everything below runs on the machine's count, which starts `lag` seconds after the touch.
+  const lag = prefs.lagSeconds ?? 0
+  const count = (at: number) => Math.max(0, (at - startedAt!) / 1000 - lag)
+  const secs = startedAt ? count(stoppedAt ?? now) : 0
+  const drip = startedAt && dripAt ? count(dripAt) : undefined
+  const waiting = running && lag > 0 && secs === 0
   const s = bean.next
   const t = bean.targets
   const set = (p: Partial<Settings>) => void db.beans.update(bean.id, { next: { ...s, ...p } })
@@ -44,7 +48,7 @@ function Station({ bean, beans, prefs }: { bean: Bean; beans: Bean[]; prefs: Pre
       <Page title="How was it?">
         <p className="sub">{bean.name}. Grind {s.grind}, {s.grindSeconds} s of coffee, {s.brewSeconds} s brew.</p>
         <ShotForm
-          initial={{ dose: t.dose, time: stoppedAt ? r1(secs) : undefined, firstDrip: drip === undefined ? undefined : r1(drip) }}
+          initial={{ dose: t.dose, time: stoppedAt && secs > 0 ? r1(secs) : undefined, firstDrip: drip === undefined ? undefined : r1(drip) }}
           basket={bean.basket}
           saveLabel="Save and see what to change"
           cancelLabel="Discard this shot"
@@ -74,11 +78,11 @@ function Station({ bean, beans, prefs }: { bean: Bean; beans: Bean[]; prefs: Pre
         <p className="notice">These settings are from before you moved the upper burr, so the grind number may be off.</p>
       )}
 
-      <Gauge secs={secs} drip={drip} running={running} min={t.timeMin} max={t.timeMax} />
+      <Gauge secs={secs} drip={drip} running={running} waiting={waiting} lag={lag} min={t.timeMin} max={t.timeMax} />
 
       {running ? (
         <div className="timer-actions">
-          <button className="btn tall" onClick={timer.drip} disabled={!!dripAt}>{drip === undefined ? 'First drip' : `Dripped at ${r1(drip)} s`}</button>
+          <button className="btn tall" onClick={timer.drip} disabled={!!dripAt || waiting}>{drip === undefined ? 'First drip' : `Dripped at ${r1(drip)} s`}</button>
           <button className="btn tall primary" onClick={timer.stop}>Stop</button>
         </div>
       ) : (
@@ -102,11 +106,12 @@ function Station({ bean, beans, prefs }: { bean: Bean; beans: Bean[]; prefs: Pre
 }
 
 /** The shot as a track: where drips should start, where it should end, and where you are. */
-function Gauge({ secs, drip, running, min, max }: { secs: number; drip?: number; running: boolean; min: number; max: number }) {
+function Gauge({ secs, drip, running, waiting, lag, min, max }: { secs: number; drip?: number; running: boolean; waiting: boolean; lag: number; min: number; max: number }) {
   const span = Math.max(45, max + 10)
   const pct = (n: number) => `${Math.min(100, (n / span) * 100)}%`
   const phase = !running
-    ? 'Press Start as you touch Brew on the machine'
+    ? `Press Start as you touch Brew on the machine.${lag > 0 ? ` Counting begins ${lag} s later.` : ''}`
+    : waiting ? 'Waiting for the machine’s count'
     : secs < min
       ? drip === undefined ? 'Waiting for the first drip' : 'Flowing'
       : secs <= max ? 'In the target window' : 'Past the target window'
